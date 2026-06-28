@@ -237,7 +237,7 @@ def embed_sequence(seq: str, max_len: int) -> torch.Tensor:
 
 def infer_feat_dim_quick(max_len: int) -> int:
     """Small helper to figure embedding dimension once."""
-    x = embed_sequence("M" * 8, max_len)
+    x = embed_sequence("M" * 8, max_len) #MMMMMMMM
     return int(x.shape[-1])
 
 # ==============================
@@ -289,7 +289,7 @@ class TimeNetLike_GRU(nn.Module):
     def __init__(self, feat_dim: int, hid: int = 384, layers: int = 2, out_classes: int = 20):
         super().__init__()
         self.proj = nn.Linear(feat_dim, 256)
-        self.gru  = nn.GRU(256, hid, num_layers=layers, batch_first=True, bidirectional=True)
+        self.gru  = nn.GRU(256, hid, num_layers=layers, batch_first=True, bidirectional=True) #ABCDEEFGBCDFT
         self.head = nn.Linear(hid * 2, out_classes)
 
     def forward(self, X):  # X: [B, L, F]
@@ -713,11 +713,11 @@ def ensemble_next_logits_weighted(models: List[nn.Module], weights: List[float],
     """
     X = embed_sequence(prefix, max_len).unsqueeze(0).to(DEVICE).float()  # [1, L, F]
     out = None
-    for m, w in zip(models, weights):
+    for m, w in zip(models, weights):  #[ABCD] [1234]= [A1,B2,C3,D4] [RNN1, RNN2, RNN3]
         m = m.to(DEVICE).eval()
         logits = m(X)[:, -1, :]  # [1,20]
-        out = logits * w if out is None else out + logits * w
-    return out.squeeze(0)  # [20]
+        out = logits * w if out is None else out + logits * w   #OUT=0 LOGITS=[1,2,4] WEIGHTS=[5,6,7] OUT=0+1*5-> OUT=5+2*6->SO ON...
+    return out.squeeze(0)  # [20] [2,5,3,6,7,8,9...4]
 
 def softmax_T(logits: torch.Tensor, T: float = 1.0) -> torch.Tensor:
     """Temperature softmax."""
